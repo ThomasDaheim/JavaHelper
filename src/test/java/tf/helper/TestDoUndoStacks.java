@@ -342,6 +342,33 @@ public class TestDoUndoStacks {
         Assert.assertEquals(0, DoUndoManager.getInstance().getUndoStackSize("Stack2"));
     }
     
+    /**
+     * TFE, 20261226: what has been undone can't be redone any more once something new has been done.
+     */
+    @Test
+    public void newActionDropsRedo() {
+        newActionDropsRedo(new DoUndoStack(), null);
+        newActionDropsRedo(DoUndoManager.getInstance(), "newActionDropsRedo");
+    }
+    private void newActionDropsRedo(final IDoUndoStack stack, final String key) {
+        stack.addDoneActions(Arrays.asList(action1, action2), key);
+        Assert.assertTrue(stack.singleUndo(key));
+        Assert.assertTrue(stack.canDo(key));
+        stack.addDoneAction(action3, key);
+        Assert.assertFalse(stack.canDo(key));
+        Assert.assertEquals(0, stack.getDoStackSize(key));
+        Assert.assertEquals(2, stack.getUndoStackSize(key));
+
+        Assert.assertTrue(stack.singleUndo(key));
+        Assert.assertTrue(stack.canDo(key));
+        stack.addDoneActions(Arrays.asList(action2, action4), key);
+        Assert.assertFalse(stack.canDo(key));
+        Assert.assertEquals(0, stack.getDoStackSize(key));
+        Assert.assertEquals(3, stack.getUndoStackSize(key));
+
+        stack.clear(key);
+    }
+
     @Test
     public void testBadStackManager() {
         // don't confuse with thread dumps

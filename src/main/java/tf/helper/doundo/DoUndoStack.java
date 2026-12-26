@@ -55,14 +55,17 @@ public class DoUndoStack implements IDoUndoStack {
         undoStack.addAll(actions);
     }
     
+    // TFE, 20261226: something new has been done - the undone actions don't fit to the new state any more
     @Override
     public boolean addDoneAction(final IDoUndoAction action, String... key) {
+        doStack.clear();
         changeCountProperty.set(changeCountProperty.get()+1);
         return undoStack.add(action);
     }
-    
+
     @Override
     public boolean addDoneActions(final List<IDoUndoAction> actions, String... key) {
+        doStack.clear();
         changeCountProperty.set(changeCountProperty.get()+1);
         return undoStack.addAll(actions);
     }
