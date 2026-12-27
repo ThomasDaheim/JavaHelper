@@ -30,6 +30,7 @@ import java.time.Month;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.Locale;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
@@ -40,6 +41,7 @@ import javafx.scene.input.TransferMode;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -48,6 +50,8 @@ import org.junit.Test;
  * @author thomas
  */
 public class TestCalendarView extends Application {
+    private static final String AUTO_CLOSE = "--autoClose";
+
     @Override
     public void start(Stage primaryStage) {
         final CalendarView calendar1 = new CalendarView();
@@ -112,10 +116,22 @@ public class TestCalendarView extends Application {
         final SimpleDayEvent dayAfter = new SimpleDayEvent(LocalDate.now().plusDays(1), "Tomorrow", CalendarView.DateStyle.STYLE_10);
         calendar1.addCalendarEvents(Arrays.asList(dayBefore, dayAfter));
         calendar4.addCalendarEvents(Arrays.asList(dayBefore, dayAfter));
+
+        if (getParameters().getRaw().contains(AUTO_CLOSE)) {
+            final PauseTransition pause = new PauseTransition(Duration.seconds(1));
+            pause.setOnFinished((t) -> primaryStage.close());
+            pause.play();
+        }
     }
-    
+
+    // launch() only returns once the window is closed - without AUTO_CLOSE the build waits for the user
     @Test
     public void Test1() {
-        launch();
-    }    
+        launch(TestCalendarView.class, AUTO_CLOSE);
+    }
+
+    // to try things by hand (e.g. "Drag Me"): the window stays open
+    public static void main(String[] args) {
+        launch(TestCalendarView.class, args);
+    }
 }
