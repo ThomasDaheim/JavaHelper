@@ -369,6 +369,39 @@ public class TestDoUndoStacks {
         stack.clear(key);
     }
 
+    /**
+     * TFE, 20261228: a step that turned out not to have happened leaves the stack without being undone or redone.
+     */
+    @Test
+    public void removeLastDoneAction() {
+        removeLastDoneAction(new DoUndoStack(), null);
+        removeLastDoneAction(DoUndoManager.getInstance(), "removeLastDoneAction");
+        Assert.assertFalse(DoUndoManager.getInstance().removeLastDoneAction(action1, "removeLastDoneAction - unknown"));
+    }
+    private void removeLastDoneAction(final IDoUndoStack stack, final String key) {
+        stack.addDoneActions(Arrays.asList(action1, action2), key);
+        final int changeCount = stack.changeCountProperty().get();
+
+        // only the last one
+        Assert.assertFalse(stack.removeLastDoneAction(action1, key));
+        Assert.assertEquals(2, stack.getUndoStackSize(key));
+        Assert.assertEquals(changeCount, stack.changeCountProperty().get());
+
+        final int undoneCount = action2.undoneCount();
+        Assert.assertTrue(stack.removeLastDoneAction(action2, key));
+        Assert.assertEquals(1, stack.getUndoStackSize(key));
+        Assert.assertEquals(0, stack.getDoStackSize(key));
+        Assert.assertEquals(undoneCount, action2.undoneCount());
+        Assert.assertEquals(changeCount + 1, stack.changeCountProperty().get());
+
+        // what can be redone stays
+        Assert.assertTrue(stack.singleUndo(key));
+        Assert.assertFalse(stack.removeLastDoneAction(action1, key));
+        Assert.assertEquals(1, stack.getDoStackSize(key));
+
+        stack.clear(key);
+    }
+
     @Test
     public void testBadStackManager() {
         // don't confuse with thread dumps

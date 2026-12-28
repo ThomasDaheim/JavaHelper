@@ -37,6 +37,15 @@ public interface IDoUndoStack {
     abstract public boolean addDoneAction(final IDoUndoAction action, String... key);
     abstract public boolean addDoneActions(final List<IDoUndoAction> actions, String... key);
     
+    /**
+     * Forget the last done action, e.g. since it turned out that nothing has changed. It is neither undone nor can it be redone.
+     * 
+     * @param action the action to forget
+     * @param key optional key of the stack
+     * @return true, if the action was the last one done and has been removed, otherwise nothing has changed
+     */
+    abstract public boolean removeLastDoneAction(final IDoUndoAction action, String... key);
+    
     abstract public boolean clear(String... key);
     abstract public boolean clearAll();
     

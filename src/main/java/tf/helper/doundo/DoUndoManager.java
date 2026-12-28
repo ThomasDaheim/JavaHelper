@@ -109,6 +109,19 @@ public class DoUndoManager implements IDoUndoStack {
     }
 
     @Override
+    public boolean removeLastDoneAction(IDoUndoAction action, String... key) {
+        if (!verifyKey(true, false, key)) {
+            return false;
+        }
+        
+        final boolean result = stackMap.get(key[0]).removeLastDoneAction(action, key);
+        if (result) {
+            changeCountProperty.set(changeCountProperty.get()+1);
+        }
+        return result;
+    }
+
+    @Override
     public boolean clear(String... key) {
         // TFE, 20200607: clear without any stack is also OK
         if (!verifyKey(true, false, key)) {

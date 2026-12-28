@@ -39,7 +39,7 @@ import javafx.beans.property.SimpleIntegerProperty;
  * @author thomas
  */
 public class DoUndoStack implements IDoUndoStack {
-    private final Stack<IDoUndoAction> doStack = new Stack<>();
+    private final Stack<IDoUndoAction> redoStack = new Stack<>();
     private final Stack<IDoUndoAction> undoStack = new Stack<>();
 
     private final IntegerProperty changeCountProperty = new SimpleIntegerProperty(0);
@@ -58,21 +58,33 @@ public class DoUndoStack implements IDoUndoStack {
     // TFE, 20261226: something new has been done - the undone actions don't fit to the new state any more
     @Override
     public boolean addDoneAction(final IDoUndoAction action, String... key) {
-        doStack.clear();
+        redoStack.clear();
         changeCountProperty.set(changeCountProperty.get()+1);
         return undoStack.add(action);
     }
 
     @Override
     public boolean addDoneActions(final List<IDoUndoAction> actions, String... key) {
-        doStack.clear();
+        redoStack.clear();
         changeCountProperty.set(changeCountProperty.get()+1);
         return undoStack.addAll(actions);
     }
     
+    // TFE, 20261228: e.g. a drawing that has been cancelled - nothing to undo, nothing to redo
+    @Override
+    public boolean removeLastDoneAction(final IDoUndoAction action, String... key) {
+        if (undoStack.empty() || undoStack.peek() != action) {
+            return false;
+        }
+
+        undoStack.pop();
+        changeCountProperty.set(changeCountProperty.get()+1);
+        return true;
+    }
+    
     @Override
     public boolean clear(String... key) {
-        doStack.clear();
+        redoStack.clear();
         undoStack.clear();
         
         changeCountProperty.set(changeCountProperty.get()+1);
@@ -86,7 +98,7 @@ public class DoUndoStack implements IDoUndoStack {
     
     @Override
     public boolean canDo(String... key) {
-        return !doStack.empty();
+        return !redoStack.empty();
     }
     
     @Override
@@ -96,7 +108,7 @@ public class DoUndoStack implements IDoUndoStack {
     
     @Override
     public int getDoStackSize(String... key) {
-        return doStack.size();
+        return redoStack.size();
     }
     
     @Override
@@ -121,7 +133,7 @@ public class DoUndoStack implements IDoUndoStack {
         }
         
         undoStack.pop();
-        doStack.push(action);
+        redoStack.push(action);
         
         
         boolean result;
@@ -145,13 +157,13 @@ public class DoUndoStack implements IDoUndoStack {
         return singleDoImpl();
     }
     private boolean singleDoImpl() {
-        final IDoUndoAction action = doStack.peek();
+        final IDoUndoAction action = redoStack.peek();
         if (!action.canDo()) {
             // can't currently do, so don't change stack
             return false;
         }
         
-        doStack.pop();
+        redoStack.pop();
         undoStack.push(action);
         
         boolean result;
@@ -190,7 +202,7 @@ public class DoUndoStack implements IDoUndoStack {
         }
 
         boolean result = true;
-        while (!doStack.empty()) {
+        while (!redoStack.empty()) {
             if (!singleDoImpl()) {
                 result = false;
                 break;
@@ -226,7 +238,7 @@ public class DoUndoStack implements IDoUndoStack {
     public String getDoActionDescription(String... key) {
         final StringBuilder builder = new StringBuilder();
         
-        for (IDoUndoAction action : doStack) {
+        for (IDoUndoAction action : redoStack) {
             builder.append(action.getDescription());
             builder.append(System.lineSeparator());
         }
